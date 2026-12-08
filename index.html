@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bot de atendimento · Demo Impulso Digital</title>
+<meta name="description" content="Demonstração de bot de atendimento e agendamento no WhatsApp, feito pela Impulso Digital.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: confiante e direto. IDEA: o celular do cliente lado a lado com a agenda do dono. PICTURE: chat funcionando + painel que se preenche. COLOUR/TYPE: tinta azul-escura, verde de chat, acento âmbar; Space Grotesk + Inter. LAYOUT: chat à esquerda, painel à direita, empilha no celular. */
+:root{--ink:#0d1321;--ink2:#151c2e;--line:#26304a;--green:#1fa855;--chat:#0b141a;--bubble:#202c33;--mine:#005c4b;--amber:#ffb627;--text:#e9edef;--muted:#8696a0;--soft:#a9b4cc}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{background:var(--ink);color:var(--text);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.wrap{max-width:1140px;margin:0 auto;padding:0 18px}
+header{padding:28px 0 8px}
+.kicker{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:700;color:var(--amber);background:rgba(255,182,39,.1);border:1px solid rgba(255,182,39,.3);padding:6px 12px;border-radius:999px}
+h1{font-family:"Space Grotesk",Inter,sans-serif;font-size:clamp(32px,5vw,50px);line-height:1.05;margin:14px 0 10px;text-wrap:balance}
+h1 em{font-style:normal;color:#4ade80}
+.lead{color:var(--soft);max-width:640px;font-size:17px}
+.stage{display:grid;grid-template-columns:400px minmax(0,1fr);gap:28px;margin:28px 0 40px;align-items:start}
+
+/* celular */
+.phone{background:#000;border-radius:44px;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 2px #1c2333;position:sticky;top:16px}
+.screen{border-radius:34px;overflow:hidden;background:var(--chat);height:720px;display:flex;flex-direction:column}
+.chead{display:flex;align-items:center;gap:10px;padding:14px 14px 10px;background:#1f2c34}
+.avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#ffb627,#ff6b2c);display:grid;place-items:center;font-weight:800;color:#1a1000}
+.chead b{display:block;font-size:15px}
+.chead small{color:var(--muted);font-size:12px}
+.chead .on{color:#4ade80}
+.msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px;
+  background-color:var(--chat);background-image:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1px);background-size:18px 18px}
+.m{max-width:84%;padding:7px 10px 18px;border-radius:10px;font-size:14.5px;position:relative;white-space:pre-line;animation:pop .18s ease-out}
+.m.b{background:var(--bubble);align-self:flex-start;border-top-left-radius:2px}
+.m.u{background:var(--mine);align-self:flex-end;border-top-right-radius:2px}
+.m time{position:absolute;right:8px;bottom:3px;font-size:10.5px;color:rgba(233,237,239,.55)}
+.m.u time:after{content:" ✓✓";color:#53bdeb}
+@keyframes pop{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+.typing{align-self:flex-start;background:var(--bubble);border-radius:10px;padding:10px 14px;display:flex;gap:4px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes blink{0%,100%{opacity:.3}50%{opacity:1}}
+.opts{display:flex;flex-direction:column;gap:6px;align-self:flex-start;width:84%}
+.opt{background:var(--bubble);color:#53bdeb;font-weight:600;font-size:14px;border-radius:10px;padding:10px;text-align:center;min-height:40px;transition:background .15s}
+.opt:hover,.opt:focus-visible{background:#2a3942;outline:none}
+.opts.used .opt{opacity:.45;pointer-events:none}
+.composer{display:flex;gap:8px;padding:10px;background:#1f2c34}
+.composer input{flex:1;background:#2a3942;border:0;border-radius:22px;padding:12px 16px;color:var(--text);font:inherit;font-size:16px;outline:none}
+.send{width:46px;height:46px;border-radius:50%;background:var(--green);display:grid;place-items:center}
+
+/* painel */
+.panel{display:grid;gap:16px}
+.card{background:var(--ink2);border:1px solid var(--line);border-radius:20px;padding:20px}
+.card h2{font-family:"Space Grotesk",Inter,sans-serif;font-size:20px;margin-bottom:4px}
+.card .sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{background:#0f1626;border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi b{display:block;font-family:"Space Grotesk";font-size:30px;line-height:1.1}
+.kpi span{font-size:12px;color:var(--muted)}
+.kpi.flash{border-color:var(--amber)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid #1c2438;white-space:nowrap}
+td.n{text-align:right}
+tr.new td{background:rgba(255,182,39,.12)}
+.pill{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:rgba(74,222,128,.14);color:#4ade80}
+.pill.bot{background:rgba(83,189,235,.14);color:#53bdeb}
+.log{font-size:13px;color:var(--soft);display:grid;gap:8px;max-height:200px;overflow:auto}
+.log div{display:flex;gap:10px}
+.log time{color:var(--muted);flex:none;font-variant-numeric:tabular-nums}
+.feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.feat{background:#0f1626;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px}
+.feat b{display:block;font-size:15px;margin-bottom:2px}
+.cta{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#13301f,#0f1a2e);border-color:#1f5a3a}
+.cta p{color:var(--soft);font-size:14px;max-width:460px}
+.cta a{background:#fff;color:#0d1321;font-weight:800;padding:14px 18px;border-radius:14px;text-decoration:none;white-space:nowrap}
+.reset{font-size:13px;color:var(--muted);text-decoration:underline;margin-top:8px}
+footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--muted);font-size:13px}
+@media (max-width:900px){.stage{grid-template-columns:1fr}.phone{position:relative;top:0;max-width:420px;margin:0 auto;width:100%}.screen{height:640px}}
+@media (max-width:480px){.phone{padding:0;border-radius:0;box-shadow:none;margin:0 -18px;width:auto}.screen{border-radius:0;height:78vh}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.feats{grid-template-columns:1fr}td{padding:8px 6px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <span class="kicker">● DEMO AO VIVO · Impulso Digital</span>
+  <h1>Um atendente que <em>agenda sozinho</em>, 24 horas por dia</h1>
+  <p class="lead">Converse com o bot da Barbearia Corte Fino como se fosse um cliente. Cada horário que você marcar aparece na hora na agenda do dono, ao lado.</p>
+</header>
+
+<main class="wrap stage">
+  <div class="phone"><div class="screen">
+    <div class="chead"><div class="avatar">CF</div><div><b>Barbearia Corte Fino</b><small class="on" id="status">online</small></div></div>
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <form class="composer" id="form" autocomplete="off">
+      <input id="inp" placeholder="Digite uma mensagem" aria-label="Mensagem">
+      <button class="send" aria-label="Enviar"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button>
+    </form>
+  </div></div>
+
+  <div class="panel">
+    <div class="card">
+      <h2>Painel do dono</h2>
+      <p class="sub">O que o bot resolveu hoje, sem ninguém pegar no celular.</p>
+      <div class="kpis">
+        <div class="kpi" id="k1"><b id="kAt">12</b><span>conversas atendidas</span></div>
+        <div class="kpi" id="k2"><b id="kAg">5</b><span>horários marcados</span></div>
+        <div class="kpi" id="k3"><b id="kFat">R$ 250</b><span>agendado no dia</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Agenda de amanhã</h2>
+      <p class="sub">Atualiza sozinha quando um cliente marca pelo WhatsApp.</p>
+      <table><thead><tr><th>Hora</th><th>Cliente</th><th>Serviço</th><th class="n">Valor</th><th>Origem</th></tr></thead><tbody id="agenda"></tbody></table>
+    </div>
+    <div class="card">
+      <h2>Atividade do bot</h2>
+      <div class="log" id="log"></div>
+    </div>
+    <div class="card">
+      <h2>O que vem no bot</h2>
+      <div class="feats" style="margin-top:12px">
+        <div class="feat"><b>Atende 24 h</b>Responde na hora, até de madrugada.</div>
+        <div class="feat"><b>Agenda sem conflito</b>Só oferece horários livres.</div>
+        <div class="feat"><b>Lembrete automático</b>Avisa o cliente antes do horário.</div>
+        <div class="feat"><b>Passa pro humano</b>Quando precisa, chama alguém da equipe.</div>
+      </div>
+    </div>
+    <div class="card cta">
+      <p><b style="color:#fff">Quer um bot assim no seu negócio?</b><br>Barbearia, salão, clínica, restaurante. A Impulso Digital monta e cuida pra você.</p>
+      <a href="https://www.instagram.com/impulso.digitalweb/">Falar com a Impulso →</a>
+    </div>
+  </div>
+</main>
+<footer class="wrap">Barbearia Corte Fino é um negócio fictício, criado para demonstração. Nenhuma mensagem é enviada de verdade. · Impulso Digital<br><button class="reset" id="reset">Recomeçar a conversa</button></footer>
+
+<script>
+(function(){
+"use strict";
+var SERV={corte:{n:"Corte",p:40,d:"40 min"},barba:{n:"Barba",p:30,d:"30 min"},combo:{n:"Corte + barba",p:60,d:"1 h"},pig:{n:"Pigmentação",p:50,d:"40 min"}};
+var BUSY={"Amanhã":["09:00","10:00","13:00","15:30","17:00"]};
+var SLOTS=["09:00","09:40","10:00","10:40","11:20","13:00","14:00","14:40","15:30","16:10","17:00","17:40","18:20"];
+var agenda=[["09:00","Rafael M.","Corte",40,"bot"],["10:00","Bruno S.","Corte + barba",60,"bot"],["13:00","Diego A.","Barba",30,"balcão"],["15:30","Lucas P.","Corte + barba",60,"bot"],["17:00","Mateus R.","Pigmentação",50,"bot"]];
+var stats={at:12,ag:5,fat:250};
+var st={},msgs=document.getElementById("msgs");
+function now(){var d=new Date();return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function scroll(){msgs.scrollTop=msgs.scrollHeight}
+function add(text,who){var d=document.createElement("div");d.className="m "+who;d.innerHTML=esc(text)+"<time>"+now()+"</time>";msgs.appendChild(d);scroll()}
+function log(t){var l=document.getElementById("log");var d=document.createElement("div");d.innerHTML="<time>"+now()+"</time><span>"+esc(t)+"</span>";l.prepend(d)}
+var q=Promise.resolve();
+function bot(text,opts,delay){q=q.then(function(){return new Promise(function(r){
+  var ty=document.createElement("div");ty.className="typing";ty.innerHTML="<i></i><i></i><i></i>";msgs.appendChild(ty);scroll();
+  document.getElementById("status").textContent="digitando…";
+  setTimeout(function(){ty.remove();document.getElementById("status").textContent="online";add(text,"b");if(opts)options(opts);r()},delay||Math.min(1400,500+text.length*9))})});return q}
+function options(list){var w=document.createElement("div");w.className="opts";
+  list.forEach(function(o){var b=document.createElement("button");b.className="opt";b.textContent=o[0];b.onclick=function(){w.classList.add("used");user(o[0]);o[1]()};w.appendChild(b)});
+  msgs.appendChild(w);scroll()}
+function user(t){add(t,"u")}
+function menu(first){
+  bot(first?"Olá! 👋 Eu sou a assistente virtual da Barbearia Corte Fino.\nPosso marcar seu horário em menos de 1 minuto. Como posso ajudar?":"Posso ajudar em mais alguma coisa?",[
+    ["📅 Agendar horário",agendar],["💈 Ver preços",precos],["📍 Endereço e horário",endereco],["🙋 Falar com o barbeiro",humano]])}
+function precos(){bot("Nossos preços:\n\n• Corte: R$ 40\n• Barba: R$ 30\n• Corte + barba: R$ 60\n• Pigmentação: R$ 50\n\nPagamento no Pix, cartão ou dinheiro.",[["📅 Agendar agora",agendar],["↩️ Menu",function(){menu()}]])}
+function endereco(){bot("📍 Rua das Palmeiras, 120 · Centro\n🕘 Terça a sábado, das 9h às 19h\nDomingo e segunda: fechado",[["📅 Agendar horário",agendar],["↩️ Menu",function(){menu()}]])}
+function humano(){log("Cliente pediu atendimento humano → avisado o barbeiro");bot("Beleza! Já avisei o Renan, nosso barbeiro. Ele te responde por aqui assim que terminar o corte. ✂️\n\nEnquanto isso, quer adiantar o agendamento?",[["📅 Sim, agendar",agendar],["↩️ Menu",function(){menu()}]])}
+function agendar(){st={};bot("Show! Qual serviço você quer?",[
+  ["Corte · R$ 40",function(){serv("corte")}],["Barba · R$ 30",function(){serv("barba")}],["Corte + barba · R$ 60",function(){serv("combo")}],["Pigmentação · R$ 50",function(){serv("pig")}]])}
+function serv(k){st.s=SERV[k];bot(st.s.n+", ótima escolha. Pra qual dia?",[["Amanhã",function(){dia("Amanhã")}],["Sábado",function(){dia("Sábado")}]])}
+function dia(d){st.d=d;var busy=d==="Amanhã"?agenda.map(function(a){return a[0]}):["10:00","11:20","14:00"];
+  var free=SLOTS.filter(function(s){return busy.indexOf(s)<0}).slice(0,5);
+  bot("Esses são os horários livres "+(d==="Amanhã"?"de amanhã":"de sábado")+":",free.map(function(h){return [h,function(){hora(h)}]}).concat([["Outro horário",function(){bot("Sem problema! Me diz o horário que você prefere, que eu vejo com o barbeiro.");st.wait="hora"}]]))}
+function hora(h){st.h=h;st.wait="nome";bot("Perfeito, "+h+" "+(st.d==="Amanhã"?"amanhã":"no sábado")+". Pra confirmar, qual o seu nome?")}
+function nome(n){st.n=n.trim().split(/\s+/).slice(0,2).map(function(p,i){return i?p.charAt(0).toUpperCase()+".":p.charAt(0).toUpperCase()+p.slice(1)}).join(" ");st.wait=null;
+  bot("Agendado, "+st.n.split(" ")[0]+"! ✅\n\n💈 "+st.s.n+"\n📅 "+st.d+" às "+st.h+"\n💰 R$ "+st.s.p+"\n📍 Rua das Palmeiras, 120\n\nVou te mandar um lembrete 1 hora antes. Se precisar remarcar, é só me chamar aqui.",[["🔁 Remarcar",agendar],["↩️ Menu",function(){menu()}]]).then(function(){
+    if(st.d==="Amanhã"){agenda.push([st.h,st.n,st.s.n,st.s.p,"bot"]);agenda.sort(function(a,b){return a[0]<b[0]?-1:1});}
+    stats.ag++;stats.fat+=st.s.p;stats.at++;drawPanel(st.d==="Amanhã"?st.h:null);
+    log("Novo agendamento: "+st.n+" · "+st.s.n+" · "+st.d+" "+st.h);log("Lembrete programado para 1 h antes");
+  })}
+function drawPanel(highlight){
+  document.getElementById("kAt").textContent=stats.at;document.getElementById("kAg").textContent=stats.ag;document.getElementById("kFat").textContent="R$ "+stats.fat;
+  document.getElementById("agenda").innerHTML=agenda.map(function(a){return '<tr'+(a[0]===highlight?' class="new"':'')+'><td>'+a[0]+'</td><td>'+esc(a[1])+'</td><td>'+a[2]+'</td><td class="n">R$ '+a[3]+'</td><td><span class="pill'+(a[4]==="bot"?" bot":"")+'">'+(a[4]==="bot"?"bot":"balcão")+'</span></td></tr>'}).join("");
+  if(highlight){["k2","k3"].forEach(function(id){var e=document.getElementById(id);e.classList.add("flash");setTimeout(function(){e.classList.remove("flash")},1500)})}
+}
+function intent(t){var s=t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  if(st.wait==="nome")return nome(t);
+  if(st.wait==="hora"){st.wait=null;var m=s.match(/(\d{1,2})(?:[:h](\d{2}))?/);if(m){return hora(("0"+m[1]).slice(-2)+":"+(m[2]||"00"))}return bot("Não entendi o horário 😅 Pode mandar assim: 15h ou 15:30?").then(function(){st.wait="hora"})}
+  if(/agend|marcar|horario|cortar|vaga/.test(s))return agendar();
+  if(/preco|valor|quanto|custa|tabela/.test(s))return precos();
+  if(/endereco|onde|fica|local|abre|fecha|funciona/.test(s))return endereco();
+  if(/atendente|humano|pessoa|barbeiro|falar com/.test(s))return humano();
+  if(/^(oi|ola|bom dia|boa tarde|boa noite|e ai|opa)/.test(s))return menu(true);
+  if(/obrigad|valeu|vlw/.test(s))return bot("Imagina! Qualquer coisa é só chamar. 💈");
+  bot("Ainda estou aprendendo 😅 Escolhe uma opção aqui embaixo:",[["📅 Agendar horário",agendar],["💈 Ver preços",precos],["📍 Endereço e horário",endereco],["🙋 Falar com o barbeiro",humano]]);
+}
+document.getElementById("form").addEventListener("submit",function(e){e.preventDefault();var i=document.getElementById("inp"),v=i.value.trim();if(!v)return;i.value="";user(v);
+  document.querySelectorAll(".opts:not(.used)").forEach(function(o){o.classList.add("used")});intent(v)});
+document.getElementById("reset").onclick=function(){msgs.innerHTML="";st={};q=Promise.resolve();menu(true)};
+drawPanel();log("Lembrete enviado para Rafael M. (09:00)");log("Bruno S. confirmou presença pelo lembrete");
+menu(true);
+})();
+</script>
+</body>
+</html>
